@@ -31,6 +31,9 @@ const AddBookScreen = ({ navigation, route }) => {
   const [price, setPrice] = useState(book?.price?.toString() || "");
   const [stock, setStock] = useState(book?.stock?.toString() || "");
   const [image, setImage] = useState(null);
+  const [existingImageUrl, setExistingImageUrl] = useState(
+    book?.image_url || null
+  );
   const [addBook, { isLoading: isAdding }] = useAddBookMutation();
   const [updateBook, { isLoading: isUpdating }] = useUpdateBookMutation();
 
@@ -96,7 +99,7 @@ const AddBookScreen = ({ navigation, route }) => {
         stock: stockValue,
       };
 
-      // Add image if selected
+      // Add image if a new one is selected
       if (image) {
         const imageFile = {
           uri: image.uri,
@@ -118,6 +121,7 @@ const AddBookScreen = ({ navigation, route }) => {
         ]);
       }
     } catch (error) {
+      console.error("Submit error:", error);
       Alert.alert(
         "Error",
         `Failed to ${isEditMode ? "update" : "add"} book. Please try again.`
@@ -150,6 +154,11 @@ const AddBookScreen = ({ navigation, route }) => {
           >
             {image ? (
               <Image source={{ uri: image.uri }} style={styles.selectedImage} />
+            ) : existingImageUrl ? (
+              <Image
+                source={{ uri: `http://localhost:3000${existingImageUrl}` }}
+                style={styles.selectedImage}
+              />
             ) : (
               <View style={styles.imagePlaceholder}>
                 <Ionicons
@@ -161,10 +170,13 @@ const AddBookScreen = ({ navigation, route }) => {
               </View>
             )}
           </TouchableOpacity>
-          {image && (
+          {(image || existingImageUrl) && (
             <TouchableOpacity
               style={styles.removeImageButton}
-              onPress={() => setImage(null)}
+              onPress={() => {
+                setImage(null);
+                setExistingImageUrl(null);
+              }}
             >
               <Text style={styles.removeImageText}>Remove Image</Text>
             </TouchableOpacity>
@@ -241,8 +253,14 @@ const AddBookScreen = ({ navigation, route }) => {
             <ActivityIndicator color={theme.colors.surface} size="small" />
           ) : (
             <>
-              <Ionicons name="add" size={20} color={theme.colors.surface} />
-              <Text style={styles.submitButtonText}>Add Book</Text>
+              <Ionicons
+                name={isEditMode ? "checkmark" : "add"}
+                size={20}
+                color={theme.colors.surface}
+              />
+              <Text style={styles.submitButtonText}>
+                {isEditMode ? "Update Book" : "Add Book"}
+              </Text>
             </>
           )}
         </TouchableOpacity>

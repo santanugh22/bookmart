@@ -8,7 +8,7 @@ import {
   getSellerOrders,
   updateOrderStatus,
   getSellerStats,
-} from "../controllers/seller-new.js";
+} from "../controllers/seller.js";
 
 const router = express.Router();
 

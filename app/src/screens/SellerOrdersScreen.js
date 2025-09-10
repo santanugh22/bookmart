@@ -15,19 +15,32 @@ import {
   useGetSellerOrdersQuery,
   useUpdateOrderStatusMutation,
 } from "../features/seller/sellerApi";
+import { showErrorAlert, showSuccessAlert } from "../utils/errorHandler";
 import theme from "../utils/theme";
 
 const SellerOrdersScreen = () => {
-  const { user } = useSelector((state) => state.auth);
+  const { user, userId } = useSelector((state) => state.auth);
   const {
     data: ordersData,
     isLoading,
+    isSuccess,
     refetch,
-  } = useGetSellerOrdersQuery(user?.id);
+  } = useGetSellerOrdersQuery(userId);
   const [updateOrderStatusMutation] = useUpdateOrderStatusMutation();
 
-  const orders = ordersData?.orders || [];
+  const [orders, setOrders] = useState([]);
 
+  useFocusEffect(
+    useCallback(() => {
+      // Refetch data when screen comes into focus
+      refetch();
+
+      if (isSuccess && ordersData) {
+        console.log("Orders data:", ordersData);
+        setOrders(ordersData?.orders || []);
+      }
+    }, [isSuccess, ordersData, refetch])
+  );
   const onRefresh = () => {
     refetch();
   };
@@ -39,23 +52,22 @@ const SellerOrdersScreen = () => {
         status: newStatus,
         seller_id: userId,
       }).unwrap();
-      Alert.alert("Success", `Order status updated to ${newStatus}`);
+      showSuccessAlert(`Order status updated to ${newStatus}`);
     } catch (error) {
-      console.error("Error updating order status:", error);
-      Alert.alert("Error", "Failed to update order status");
+      showErrorAlert(error, "Update Order Status Failed");
     }
   };
 
   const getStatusColor = (status) => {
-    switch (status) {
+    switch (status.toLowerCase()) {
       case "pending":
-        return theme.colors.warning;
+        return "#FFA500"; // Orange
       case "shipped":
-        return theme.colors.info;
+        return "#2196F3"; // Blue
       case "delivered":
-        return theme.colors.success;
+        return "#4CAF50"; // Green
       case "cancelled":
-        return theme.colors.error;
+        return "#F44336"; // Red
       default:
         return theme.colors.textSecondary;
     }
@@ -64,21 +76,21 @@ const SellerOrdersScreen = () => {
   const getStatusActions = (order) => {
     const actions = [];
 
-    if (order.status === "pending") {
+    if (order.status === "Pending") {
       actions.push({
         title: "Mark as Shipped",
-        onPress: () => updateOrderStatus(order._id, "shipped"),
+        onPress: () => updateOrderStatus(order.id, "Shipped"),
         color: theme.colors.info,
       });
       actions.push({
         title: "Cancel Order",
-        onPress: () => updateOrderStatus(order._id, "cancelled"),
+        onPress: () => updateOrderStatus(order.id, "Cancelled"),
         color: theme.colors.error,
       });
-    } else if (order.status === "shipped") {
+    } else if (order.status === "Shipped") {
       actions.push({
         title: "Mark as Delivered",
-        onPress: () => updateOrderStatus(order._id, "delivered"),
+        onPress: () => updateOrderStatus(order.id, "Delivered"),
         color: theme.colors.success,
       });
     }
@@ -110,47 +122,44 @@ const SellerOrdersScreen = () => {
       onPress={() => showOrderActions(item)}
     >
       <View style={styles.orderHeader}>
-        <Text style={styles.orderNumber}>#{item.orderNumber}</Text>
+        <Text style={styles.orderNumber}>#ORD-{item.id}</Text>
         <View
           style={[
             styles.statusBadge,
             { backgroundColor: getStatusColor(item.status) },
           ]}
         >
-          <Text style={styles.statusText}>{item.status.toUpperCase()}</Text>
+          <Text style={styles.statusText}>{item.status}</Text>
         </View>
       </View>
 
       <View style={styles.buyerInfo}>
-        <Text style={styles.buyerName}>{item.buyer.name}</Text>
-        <Text style={styles.buyerEmail}>{item.buyer.email}</Text>
+        <Text style={styles.buyerName}>{item.buyer_name}</Text>
+        <Text style={styles.buyerEmail}>{item.buyer_email}</Text>
       </View>
 
       <View style={styles.itemsContainer}>
-        {item.items.map((orderItem, index) => (
-          <View key={index} style={styles.orderItem}>
-            <Text style={styles.bookTitle}>{orderItem.book.title}</Text>
-            <Text style={styles.itemDetails}>
-              Qty: {orderItem.quantity} × ₹{orderItem.book.price}
-            </Text>
-          </View>
-        ))}
+        <View style={styles.orderItem}>
+          <Text style={styles.bookTitle}>{item.book_title}</Text>
+          <Text style={styles.itemDetails}>
+            Qty: {item.quantity} × ₹{item.total_price / item.quantity}
+          </Text>
+        </View>
       </View>
 
       <View style={styles.orderFooter}>
-        <Text style={styles.totalAmount}>Total: ₹{item.totalAmount}</Text>
+        <Text style={styles.totalAmount}>Total: ₹{item.total_price}</Text>
         <Text style={styles.orderDate}>
-          {new Date(item.createdAt).toLocaleDateString()}
+          {new Date(item.order_date).toLocaleDateString()}
         </Text>
       </View>
 
-      <View style={styles.shippingAddress}>
-        <Text style={styles.addressTitle}>Shipping Address:</Text>
-        <Text style={styles.addressText}>
-          {item.shippingAddress.street}, {item.shippingAddress.city},{" "}
-          {item.shippingAddress.state} - {item.shippingAddress.pincode}
-        </Text>
-      </View>
+      {item.shipping_address && (
+        <View style={styles.shippingAddress}>
+          <Text style={styles.addressTitle}>Shipping Address:</Text>
+          <Text style={styles.addressText}>{item.shipping_address}</Text>
+        </View>
+      )}
 
       {getStatusActions(item).length > 0 && (
         <View style={styles.actionHint}>
@@ -195,7 +204,7 @@ const SellerOrdersScreen = () => {
         <FlatList
           data={orders}
           renderItem={renderOrderItem}
-          keyExtractor={(item) => item._id}
+          keyExtractor={(item) => item.id.toString()}
           refreshControl={
             <RefreshControl
               refreshing={isLoading}
@@ -279,14 +288,17 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
   },
   statusBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    minWidth: 80,
+    alignItems: "center",
   },
   statusText: {
-    fontSize: 10,
+    fontSize: 12,
     fontWeight: "bold",
     color: theme.colors.surface,
+    textAlign: "center",
   },
   buyerInfo: {
     marginBottom: 12,

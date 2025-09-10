@@ -151,46 +151,55 @@ export const addToCart = async (req, res) => {
 // Get cart items for buyer
 export const getCart = async (req, res) => {
   try {
-    const buyerId = req.params.buyerId;
-    
+    const buyerId = req.params.buyer_id;
+
     if (!buyerId) {
       return res.status(400).json({ error: "Buyer ID is required" });
     }
 
-    const cartItems = await Cart.find({ buyer_id: buyerId })
-      .populate({
-        path: "book_id",
-        populate: {
-          path: "seller_id",
-          select: "name email",
-        },
-      })
-      .sort({ created_at: -1 });
+    // Get cart items with book and seller details using PostgreSQL joins
+    const result = await pool.query(
+      `
+            SELECT 
+                c.id,
+                c.quantity,
+                c.buyer_id,
+                c.book_id,
+                b.title,
+                b.price,
+                b.stock,
+                b.image_url,
+                u.name as seller_name,
+                u.email as seller_email
+            FROM cart c
+            JOIN books b ON c.book_id = b.id
+            JOIN users u ON b.seller_id = u.id
+            WHERE c.buyer_id = $1
+            ORDER BY c.created_at DESC
+        `,
+      [buyerId]
+    );
 
-    const cartWithDetails = cartItems.map((item) => ({
-      id: item._id,
-      title: item.book_id.title,
-      price: item.book_id.price,
-      stock: item.book_id.stock,
-      image_url: item.book_id.image_url,
-      seller_name: item.book_id.seller_id.name,
-      quantity: item.quantity,
-      book_id: item.book_id._id,
-    }));
+    console.log(result.rows);
+
+    const cartItems = result.rows;
 
     // Calculate totals
-    const totalPrice = cartWithDetails.reduce(
-      (sum, item) => sum + item.price * item.quantity,
+    const totalPrice = cartItems.reduce(
+      (sum, item) => sum + parseFloat(item.price) * item.quantity,
       0
     );
 
-    res.json({
-      cart_items: cartWithDetails,
-      items_count: cartWithDetails.length,
+    const itemsCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
+
+    res.status(200).json({
+      cart_items: cartItems,
+      items_count: itemsCount,
       total_price: totalPrice,
     });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("Error fetching cart:", error);
+    res.status(500).json({ error: "Internal server error" });
   }
 };
 

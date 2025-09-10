@@ -14,10 +14,25 @@ import { Ionicons } from "@expo/vector-icons";
 import { useGetSellerStatsQuery } from "../features/seller/sellerApi";
 import theme from "../utils/theme";
 import typography from "../utils/typography";
+import { useFocusEffect } from "@react-navigation/native";
 
 const SellerDashboardScreen = ({ navigation }) => {
   const { user, userId } = useSelector((state) => state.auth);
-  const { data: stats, isLoading } = useGetSellerStatsQuery(userId);
+
+  const [stats, setStats] = React.useState(null);
+  const { data, isLoading, refetch } = useGetSellerStatsQuery(userId);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      // Refetch data when screen comes into focus
+      refetch();
+
+      if (data) {
+        console.log(data);
+        setStats(data.stats);
+      }
+    }, [data, refetch])
+  );
 
   const StatCard = ({ title, value, icon, color = theme.colors.primary }) => (
     <View style={[styles.statCard, { borderLeftColor: color }]}>
@@ -91,25 +106,25 @@ const SellerDashboardScreen = ({ navigation }) => {
           <View style={styles.statsGrid}>
             <StatCard
               title="Total Books"
-              value={stats?.total_books || "0"}
+              value={stats?.total_books?.toString() || "0"}
               icon="book"
               color={theme.colors.primary}
             />
             <StatCard
               title="Total Orders"
-              value={stats?.total_orders || "0"}
+              value={stats?.total_orders?.toString() || "0"}
               icon="receipt"
               color={theme.colors.secondary}
             />
             <StatCard
               title="Revenue"
-              value={`₹${stats?.total_revenue || "0"}`}
+              value={`₹${stats?.total_revenue?.toFixed(2) || "0.00"}`}
               icon="cash"
               color={theme.colors.accent}
             />
             <StatCard
               title="Pending Orders"
-              value={stats?.pending_orders || "0"}
+              value={stats?.pending_orders?.toString() || "0"}
               icon="hourglass"
               color={theme.colors.error}
             />

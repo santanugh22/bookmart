@@ -8,6 +8,7 @@ import { NavigationContainer } from "@react-navigation/native";
 import { Provider, useSelector } from "react-redux";
 import { PersistGate } from "redux-persist/integration/react";
 import { Ionicons } from "@expo/vector-icons";
+import CartTabIcon from "./src/components/CartTabIcon";
 import { store, persistor } from "./src/store/store";
 
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
@@ -27,7 +28,6 @@ import SellerOrdersScreen from "./src/screens/SellerOrdersScreen";
 
 // Import theme
 import theme from "./src/utils/theme";
-
 
 SplashScreen.preventAutoHideAsync();
 

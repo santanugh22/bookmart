@@ -65,34 +65,43 @@ export const addBook = async (req, res) => {
 };
 
 // Get all books by seller
-const getSellerBooks = async (req, res) => {
+export const getSellerBooks = async (req, res) => {
   try {
-    const sellerId = req.params.sellerId;
-    
+    const sellerId = req.params.seller_id;
+
     if (!sellerId) {
       return res.status(400).json({ error: "Seller ID is required" });
     }
 
-    const books = await Book.find({ seller_id: sellerId }).populate(
-      "seller_id",
-      "name email"
+    // Verify seller exists and has seller role
+    const seller = await pool.query(
+      "SELECT * FROM users WHERE id = $1 AND role = $2",
+      [sellerId, "seller"]
     );
-    
-    const booksWithSellerInfo = books.map((book) => ({
-      id: book._id,
-      title: book.title,
-      description: book.description,
-      price: book.price,
-      stock: book.stock,
-      image_url: book.image_url,
-      seller_name: book.seller_id.name,
-      seller_email: book.seller_id.email,
-      created_at: book.created_at,
-    }));
+    if (seller.rows.length === 0) {
+      return res
+        .status(403)
+        .json({ error: "Invalid seller or user is not a seller" });
+    }
 
-    res.json({ books: booksWithSellerInfo });
+    const result = await pool.query(
+      `
+            SELECT 
+                b.*,
+                u.name as seller_name,
+                u.email as seller_email
+            FROM books b
+            JOIN users u ON b.seller_id = u.id
+            WHERE b.seller_id = $1
+            ORDER BY b.created_at DESC
+        `,
+      [sellerId]
+    );
+
+    res.status(200).json({ books: result.rows });
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    console.error("Error fetching seller books:", error);
+    res.status(500).json({ error: "Internal server error" });
   }
 };
 
@@ -111,9 +120,33 @@ export const updateBook = async (req, res) => {
       return res.status(404).json({ error: "Book not found or unauthorized" });
     }
 
+    let image_url = book.rows[0].image_url; // Keep existing image by default
+
+    // Handle image upload if new image is provided
+    if (req.file) {
+      // Delete old image if exists
+      if (book.rows[0].image_url) {
+        const oldImagePath = path.join(__dirname, "..", book.rows[0].image_url);
+        if (fs.existsSync(oldImagePath)) {
+          fs.unlinkSync(oldImagePath);
+        }
+      }
+
+      // Save new image
+      const imageName = `book_${Date.now()}_${Math.random()
+        .toString(36)
+        .substring(7)}.jpg`;
+      const imagePath = path.join(uploadsDir, imageName);
+
+      fs.copyFileSync(req.file.path, imagePath);
+      fs.unlinkSync(req.file.path); // Remove temp file
+
+      image_url = `/uploads/${imageName}`;
+    }
+
     const result = await pool.query(
-      "UPDATE books SET title = $1, description = $2, price = $3, stock = $4 WHERE id = $5 RETURNING *",
-      [title, description, price, stock, id]
+      "UPDATE books SET title = $1, description = $2, price = $3, stock = $4, image_url = $5 WHERE id = $6 RETURNING *",
+      [title, description, price, stock, image_url, id]
     );
 
     res.status(200).json({
@@ -224,6 +257,7 @@ export const updateOrderStatus = async (req, res) => {
 
 // Get seller dashboard stats
 export const getSellerStats = async (req, res) => {
+    console.log("MEOW")
   try {
     const { seller_id } = req.params;
 
@@ -233,7 +267,10 @@ export const getSellerStats = async (req, res) => {
                 COUNT(DISTINCT b.id) as total_books,
                 COUNT(DISTINCT o.id) as total_orders,
                 COALESCE(SUM(o.total_price), 0) as total_revenue,
-                COUNT(DISTINCT CASE WHEN o.status = 'Pending' THEN o.id END) as pending_orders
+                COUNT(DISTINCT CASE WHEN o.status = 'Pending' THEN o.id END) as pending_orders,
+                COUNT(DISTINCT CASE WHEN o.status = 'Shipped' THEN o.id END) as shipped_orders,
+                COUNT(DISTINCT CASE WHEN o.status = 'Delivered' THEN o.id END) as delivered_orders,
+                COUNT(DISTINCT CASE WHEN o.status = 'Cancelled' THEN o.id END) as cancelled_orders
             FROM books b
             LEFT JOIN orders o ON b.id = o.book_id AND b.seller_id = o.seller_id
             WHERE b.seller_id = $1
@@ -241,7 +278,21 @@ export const getSellerStats = async (req, res) => {
       [seller_id]
     );
 
-    res.status(200).json({ stats: statsQuery.rows[0] });
+    const stats = statsQuery.rows[0];
+    console.log(stats)
+
+    // Convert numeric strings to proper numbers
+    const formattedStats = {
+      total_books: parseInt(stats.total_books) || 0,
+      total_orders: parseInt(stats.total_orders) || 0,
+      total_revenue: parseFloat(stats.total_revenue) || 0,
+      pending_orders: parseInt(stats.pending_orders) || 0,
+      shipped_orders: parseInt(stats.shipped_orders) || 0,
+      delivered_orders: parseInt(stats.delivered_orders) || 0,
+      cancelled_orders: parseInt(stats.cancelled_orders) || 0,
+    };
+
+    res.status(200).json({ stats: formattedStats });
   } catch (error) {
     console.error("Error fetching seller stats:", error);
     res.status(500).json({ error: "Internal server error" });

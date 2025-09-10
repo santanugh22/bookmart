@@ -9,7 +9,12 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useDispatch, useSelector } from "react-redux";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { logout } from "../features/auth/authSlice";
+import { clearCart } from "../features/cart/cartSlice";
+import { authApi } from "../features/auth/authApi";
+import { buyerApi } from "../features/buyer/buyerApi";
+import { sellerApi } from "../features/seller/sellerApi";
 import theme from "../utils/theme";
 
 const ProfileScreen = () => {
@@ -25,7 +30,14 @@ const ProfileScreen = () => {
       {
         text: "Logout",
         style: "destructive",
-        onPress: () => dispatch(logout()),
+        onPress: () => {
+          // Clear all caches
+          dispatch(authApi.util.resetApiState());
+          dispatch(buyerApi.util.resetApiState());
+          dispatch(sellerApi.util.resetApiState());
+          dispatch(clearCart());
+          dispatch(logout());
+        },
       },
     ]);
   };
@@ -63,8 +75,10 @@ const ProfileScreen = () => {
     },
   ];
 
+  const insets = useSafeAreaInsets();
+
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView style={[styles.container, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <View style={styles.avatar}>
           <Ionicons name="person" size={50} color={theme.colors.primary} />

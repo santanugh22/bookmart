@@ -1,6 +1,6 @@
 import { pool } from "../db/connection.js";
 
-// Create or login user (simplified for demo)
+// Create or login user
 export const createUser = async (req, res) => {
   try {
     const { name, email, role } = req.body;
@@ -10,13 +10,18 @@ export const createUser = async (req, res) => {
     }
 
     // Check if user already exists
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
+    const existingUserResult = await pool.query(
+      "SELECT * FROM users WHERE email = $1",
+      [email]
+    );
+
+    if (existingUserResult.rows.length > 0) {
       // User exists, return the existing user (login)
+      const existingUser = existingUserResult.rows[0];
       return res.status(200).json({
         message: "User logged in successfully",
         user: {
-          id: existingUser._id,
+          id: existingUser.id,
           name: existingUser.name,
           email: existingUser.email,
           role: existingUser.role,
@@ -25,19 +30,28 @@ export const createUser = async (req, res) => {
     }
 
     // Create new user
-    const user = new User({ name, email, role });
-    await user.save();
+    const newUserResult = await pool.query(
+      "INSERT INTO users (name, email, role) VALUES ($1, $2, $3) RETURNING *",
+      [name, email, role]
+    );
+
+    const user = newUserResult.rows[0];
 
     res.status(201).json({
       message: "User created successfully",
       user: {
-        id: user._id,
+        id: user.id,
         name: user.name,
         email: user.email,
         role: user.role,
       },
     });
   } catch (error) {
+    console.error("Create user error:", error);
+    if (error.code === "23505") {
+      // PostgreSQL unique constraint violation
+      return res.status(400).json({ error: "Email already exists" });
+    }
     res.status(500).json({ error: error.message });
   }
 };

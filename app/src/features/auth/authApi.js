@@ -9,7 +9,7 @@ export const authApi = createApi({
     prepareHeaders: (headers, { getState }) => {
       const userId = getState().auth.userId;
       if (userId) {
-        headers.set('user-id', userId);
+        headers.set("user-id", userId);
       }
       return headers;
     },
@@ -27,10 +27,12 @@ export const authApi = createApi({
     getUserById: builder.query({
       query: (id) => `users/${id}`,
       providesTags: ["User"],
+      keepUnusedDataFor: 0, // Don't cache
     }),
     getAllUsers: builder.query({
       query: () => "users",
       providesTags: ["User"],
+      keepUnusedDataFor: 0, // Don't cache
     }),
   }),
 });

@@ -15,6 +15,7 @@ import { useDispatch } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import { useCreateUserMutation } from "../features/auth/authApi";
 import { setUser } from "../features/auth/authSlice";
+import { showErrorAlert, showSuccessAlert } from "../utils/errorHandler";
 import theme from "../utils/theme";
 import typography from "../utils/typography";
 
@@ -41,13 +42,14 @@ const AuthScreen = ({ navigation }) => {
         name: name.trim(),
         email: email.trim(),
         role,
-      });
-      if (result.data && result.data.user) {
-        dispatch(setUser(result.data.user));
-        // Navigation will be handled by the main App component based on auth state
+      }).unwrap();
+
+      if (result && result.user) {
+        dispatch(setUser(result.user));
+        showSuccessAlert(result.message || "Welcome to Delhi Book Store!");
       }
     } catch (error) {
-      Alert.alert("Error", "Something went wrong. Please try again.");
+      showErrorAlert(error, "Authentication Failed");
     }
   };
 

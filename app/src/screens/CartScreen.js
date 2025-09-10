@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import {
   View,
   Text,
@@ -10,23 +10,59 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
-import { useSelector } from "react-redux";
+import { useSelector, useDispatch } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import {
   useGetCartQuery,
   useUpdateCartItemMutation,
   useRemoveFromCartMutation,
   usePlaceOrderMutation,
 } from "../features/buyer/buyerApi";
+import {
+  setCartItems,
+  updateCartItemLocal,
+  removeFromCartLocal,
+  clearCart,
+} from "../features/cart/cartSlice";
+import { showErrorAlert, showSuccessAlert } from "../utils/errorHandler";
 import theme from "../utils/theme";
 import typography from "../utils/typography";
 
 const CartScreen = ({ navigation }) => {
   const { userId } = useSelector((state) => state.auth);
-  const { data: cartData, isLoading, refetch } = useGetCartQuery(userId);
+  const {
+    items: cartItems,
+    itemsCount,
+    totalPrice,
+  } = useSelector((state) => state.cart);
+  const dispatch = useDispatch();
+  const {
+    data: cartData,
+    isLoading,
+    refetch,
+    isError,
+    error,
+  } = useGetCartQuery(userId, {
+    skip: !userId, // Skip the query if userId is not available
+  });
   const [updateCartItem] = useUpdateCartItemMutation();
   const [removeFromCart] = useRemoveFromCartMutation();
   const [placeOrder, { isLoading: isPlacingOrder }] = usePlaceOrderMutation();
+
+  // Refetch cart data when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
+
+  // Sync cart data with Redux store when API data changes
+  useEffect(() => {
+    if (cartData) {
+      dispatch(setCartItems(cartData));
+    }
+  }, [cartData, dispatch]);
 
   const handleQuantityUpdate = async (cartItemId, newQuantity) => {
     try {
@@ -35,8 +71,11 @@ const CartScreen = ({ navigation }) => {
         buyer_id: userId,
         quantity: newQuantity,
       }).unwrap();
+
+      // Update local cart state
+      dispatch(updateCartItemLocal({ id: cartItemId, quantity: newQuantity }));
     } catch (error) {
-      Alert.alert("Error", "Failed to update quantity");
+      showErrorAlert(error, "Update Cart Failed");
     }
   };
 
@@ -55,8 +94,11 @@ const CartScreen = ({ navigation }) => {
                 id: cartItemId,
                 buyer_id: userId,
               }).unwrap();
+
+              // Update local cart state
+              dispatch(removeFromCartLocal(cartItemId));
             } catch (error) {
-              Alert.alert("Error", "Failed to remove item");
+              showErrorAlert(error, "Remove Item Failed");
             }
           },
         },
@@ -77,11 +119,12 @@ const CartScreen = ({ navigation }) => {
         onPress: async () => {
           try {
             await placeOrder({ buyer_id: userId }).unwrap();
-            Alert.alert("Success", "Order placed successfully!", [
-              { text: "OK", onPress: () => navigation.navigate("Orders") },
-            ]);
+            dispatch(clearCart()); // Clear cart after successful order
+            showSuccessAlert("Order placed successfully!", "Success", () =>
+              navigation.navigate("Orders")
+            );
           } catch (error) {
-            Alert.alert("Error", "Failed to place order");
+            showErrorAlert(error, "Place Order Failed");
           }
         },
       },

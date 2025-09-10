@@ -4,6 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { connectToDB } from "./db/connection.js";
 
+
 // Import routes
 import userRoutes from "./routes/userroutes.js";
 import sellerRoutes from "./routes/sellerRoutes.js";
@@ -14,6 +15,8 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+
 
 // Middleware
 app.use(cors());

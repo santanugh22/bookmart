@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import {
   View,
   Text,
@@ -17,16 +17,28 @@ import {
   useGetSellerBooksQuery,
   useDeleteBookMutation,
 } from "../features/seller/sellerApi";
+import { showErrorAlert, showSuccessAlert } from "../utils/errorHandler";
 const SellerBooksScreen = ({ navigation }) => {
+  const [books, setBooks] = useState([]);
   const { userId } = useSelector((state) => state.auth);
-  const {
-    data: booksData,
-    isLoading,
-    refetch,
-  } = useGetSellerBooksQuery(userId);
+  const { data, isLoading, refetch, isError, error } =
+    useGetSellerBooksQuery(userId);
   const [deleteBookMutation] = useDeleteBookMutation();
 
-  const books = booksData?.books || [];
+  useFocusEffect(
+    useCallback(() => {
+      // Refetch data when screen comes into focus
+      refetch();
+
+      if (data) {
+        console.log(data);
+        setBooks(data?.books || []);
+      }
+      if (isError) {
+        showErrorAlert(error, "Fetch Books Failed");
+      }
+    }, [data, refetch])
+  );
 
   const onRefresh = () => {
     refetch();
@@ -53,10 +65,9 @@ const SellerBooksScreen = ({ navigation }) => {
   const deleteBook = async (bookId) => {
     try {
       await deleteBookMutation({ id: bookId, seller_id: userId }).unwrap();
-      Alert.alert("Success", "Book deleted successfully");
+      showSuccessAlert("Book deleted successfully");
     } catch (error) {
-      console.error("Error deleting book:", error);
-      Alert.alert("Error", "Failed to delete book");
+      showErrorAlert(error, "Delete Book Failed");
     }
   };
 
@@ -84,13 +95,11 @@ const SellerBooksScreen = ({ navigation }) => {
           <Text style={styles.bookTitle} numberOfLines={2}>
             {item.title}
           </Text>
-          <Text style={styles.bookAuthor}>by {item.author}</Text>
+          <Text style={styles.bookAuthor}>by {item.seller_name}</Text>
           <Text style={styles.bookPrice}>₹{item.price}</Text>
-          <Text style={styles.bookCondition}>{item.condition}</Text>
 
           <View style={styles.statsContainer}>
             <Text style={styles.statText}>Stock: {item.stock}</Text>
-            <Text style={styles.statText}>Sold: {item.sold}</Text>
           </View>
         </View>
       </View>
@@ -286,16 +295,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: theme.colors.primary,
     marginBottom: 4,
-  },
-  bookCondition: {
-    fontSize: 12,
-    color: theme.colors.textSecondary,
-    backgroundColor: theme.colors.background,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
-    alignSelf: "flex-start",
-    marginBottom: 8,
   },
   statsContainer: {
     flexDirection: "row",

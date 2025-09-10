@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
+import { useFocusEffect } from "@react-navigation/native";
 import { useGetBuyerOrdersQuery } from "../features/buyer/buyerApi";
 import theme from "../utils/theme";
 import typography from "../utils/typography";
@@ -23,16 +24,23 @@ const OrdersScreen = ({ navigation }) => {
     refetch,
   } = useGetBuyerOrdersQuery(userId);
 
+  // Refetch orders when screen comes into focus
+  useFocusEffect(
+    React.useCallback(() => {
+      refetch();
+    }, [refetch])
+  );
+
   const getStatusColor = (status) => {
-    switch (status) {
-      case "Pending":
-        return theme.colors.secondary;
-      case "Shipped":
-        return theme.colors.primary;
-      case "Delivered":
-        return theme.colors.accent;
-      case "Cancelled":
-        return theme.colors.error;
+    switch (status?.toLowerCase()) {
+      case "pending":
+        return "#FFA500"; // Orange
+      case "shipped":
+        return "#2196F3"; // Blue
+      case "delivered":
+        return "#4CAF50"; // Green
+      case "cancelled":
+        return "#F44336"; // Red
       default:
         return theme.colors.textSecondary;
     }

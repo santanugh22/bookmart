@@ -9,7 +9,7 @@ export const buyerApi = createApi({
     prepareHeaders: (headers, { getState }) => {
       const userId = getState().auth.userId;
       if (userId) {
-        headers.set('user-id', userId);
+        headers.set("user-id", userId);
       }
       return headers;
     },
@@ -50,6 +50,7 @@ export const buyerApi = createApi({
     getCart: builder.query({
       query: (buyerId) => `${buyerId}/cart`,
       providesTags: ["Cart"],
+      keepUnusedDataFor: 0, // Don't cache
     }),
     updateCartItem: builder.mutation({
       query: ({ id, ...data }) => ({
@@ -78,6 +79,7 @@ export const buyerApi = createApi({
     getBuyerOrders: builder.query({
       query: (buyerId) => `${buyerId}/orders`,
       providesTags: ["Order"],
+      keepUnusedDataFor: 0, // Don't cache
     }),
   }),
 });

@@ -13,6 +13,7 @@ import {
 import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
 import { useAddToCartMutation } from "../features/buyer/buyerApi";
+import { showErrorAlert, showSuccessAlert } from "../utils/errorHandler";
 import theme from "../utils/theme";
 import typography from "../utils/typography";
 
@@ -31,9 +32,9 @@ const BookDetailScreen = ({ navigation, route }) => {
         book_id: book.id,
         quantity,
       }).unwrap();
-      Alert.alert("Success", `${quantity} book(s) added to cart!`);
+      showSuccessAlert(`${quantity} book(s) added to cart!`);
     } catch (error) {
-      Alert.alert("Error", "Failed to add book to cart");
+      showErrorAlert(error, "Add to Cart Failed");
     }
   };
 
