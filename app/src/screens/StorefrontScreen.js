@@ -21,7 +21,7 @@ import typography from "../utils/typography";
 
 const StorefrontScreen = ({ navigation }) => {
   const [page, setPage] = useState(1);
-  const { user } = useSelector((state) => state.auth);
+  const { userId } = useSelector((state) => state.auth);
   const { data, isLoading, refetch, isFetching } = useGetAllBooksQuery({
     page,
     limit: 10,
@@ -29,11 +29,11 @@ const StorefrontScreen = ({ navigation }) => {
   const [addToCart] = useAddToCartMutation();
 
   const handleAddToCart = async (bookId) => {
-    if (!user) return;
+    if (!userId) return;
 
     try {
       await addToCart({
-        buyer_id: user.id,
+        buyer_id: userId,
         book_id: bookId,
         quantity: 1,
       }).unwrap();

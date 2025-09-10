@@ -65,19 +65,34 @@ export const addBook = async (req, res) => {
 };
 
 // Get all books by seller
-export const getSellerBooks = async (req, res) => {
+const getSellerBooks = async (req, res) => {
   try {
-    const { seller_id } = req.params;
+    const sellerId = req.params.sellerId;
+    
+    if (!sellerId) {
+      return res.status(400).json({ error: "Seller ID is required" });
+    }
 
-    const result = await pool.query(
-      "SELECT * FROM books WHERE seller_id = $1 ORDER BY created_at DESC",
-      [seller_id]
+    const books = await Book.find({ seller_id: sellerId }).populate(
+      "seller_id",
+      "name email"
     );
+    
+    const booksWithSellerInfo = books.map((book) => ({
+      id: book._id,
+      title: book.title,
+      description: book.description,
+      price: book.price,
+      stock: book.stock,
+      image_url: book.image_url,
+      seller_name: book.seller_id.name,
+      seller_email: book.seller_id.email,
+      created_at: book.created_at,
+    }));
 
-    res.status(200).json({ books: result.rows });
+    res.json({ books: booksWithSellerInfo });
   } catch (error) {
-    console.error("Error fetching seller books:", error);
-    res.status(500).json({ error: "Internal server error" });
+    res.status(500).json({ error: error.message });
   }
 };
 

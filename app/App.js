@@ -1,12 +1,17 @@
-import React from "react";
-import { StyleSheet, Platform } from "react-native";
+import { Platform } from "react-native";
+import { useState, useEffect } from "react";
+import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { NavigationContainer } from "@react-navigation/native";
+
+import { Provider, useSelector } from "react-redux";
+import { PersistGate } from "redux-persist/integration/react";
+import { Ionicons } from "@expo/vector-icons";
+import { store, persistor } from "./src/store/store";
+
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
-import { Provider, useSelector } from "react-redux";
-import { Ionicons } from "@expo/vector-icons";
-import { store } from "./src/store/store";
 
 // Import screens
 import AuthScreen from "./src/screens/AuthScreen";
@@ -15,9 +20,16 @@ import BookDetailScreen from "./src/screens/BookDetailScreen";
 import CartScreen from "./src/screens/CartScreen";
 import OrdersScreen from "./src/screens/OrdersScreen";
 import SellerDashboardScreen from "./src/screens/SellerDashboardScreen";
+import AddBookScreen from "./src/screens/AddBookScreen";
+import ProfileScreen from "./src/screens/ProfileScreen";
+import SellerBooksScreen from "./src/screens/SellerBooksScreen";
+import SellerOrdersScreen from "./src/screens/SellerOrdersScreen";
 
 // Import theme
 import theme from "./src/utils/theme";
+
+
+SplashScreen.preventAutoHideAsync();
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -92,14 +104,26 @@ const SellerTabs = () => (
   </Tab.Navigator>
 );
 
-// Placeholder screens
-const ProfileScreen = () => null;
-const SellerBooksScreen = () => null;
-const SellerOrdersScreen = () => null;
-
 // Main App Navigator
 const AppNavigator = () => {
   const { isAuthenticated, userType } = useSelector((state) => state.auth);
+
+  const [loaded, error] = useFonts({
+    "Inter-Regular": require("./assets/fonts/InterRegular.ttf"),
+    "Inter-SemiBold": require("./assets/fonts/InterSemiBold.ttf"),
+    "Merriweather-SemiBold": require("./assets/fonts/MerriweatherSemiBold.ttf"),
+    "Merriweather-Regular": require("./assets/fonts/MerriweatherRegular.ttf"),
+  });
+
+  useEffect(() => {
+    if (loaded || error) {
+      SplashScreen.hideAsync();
+    }
+  }, [loaded, error]);
+
+  if (!loaded && !error) {
+    return null;
+  }
 
   return (
     <NavigationContainer>
@@ -120,7 +144,14 @@ const AppNavigator = () => {
             />
           </>
         ) : (
-          <Stack.Screen name="SellerTabs" component={SellerTabs} />
+          <>
+            <Stack.Screen name="SellerTabs" component={SellerTabs} />
+            <Stack.Screen
+              name="AddBook"
+              component={AddBookScreen}
+              options={{ headerShown: false }}
+            />
+          </>
         )}
       </Stack.Navigator>
     </NavigationContainer>
@@ -130,8 +161,10 @@ const AppNavigator = () => {
 export default function App() {
   return (
     <Provider store={store}>
-      <StatusBar style="auto" />
-      <AppNavigator />
+      <PersistGate loading={null} persistor={persistor}>
+        <StatusBar style="auto" />
+        <AppNavigator />
+      </PersistGate>
     </Provider>
   );
 }

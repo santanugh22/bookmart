@@ -3,38 +3,42 @@ import { pool } from "../db/connection.js";
 // Create or login user (simplified for demo)
 export const createUser = async (req, res) => {
   try {
-    const { name, email, role = "buyer" } = req.body;
+    const { name, email, role } = req.body;
 
-    if (!name || !email) {
-      return res.status(400).json({ error: "Name and email are required" });
+    if (!name || !email || !role) {
+      return res.status(400).json({ error: "All fields are required" });
     }
 
     // Check if user already exists
-    const existingUser = await pool.query(
-      "SELECT * FROM users WHERE email = $1",
-      [email]
-    );
-
-    if (existingUser.rows.length > 0) {
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      // User exists, return the existing user (login)
       return res.status(200).json({
         message: "User logged in successfully",
-        user: existingUser.rows[0],
+        user: {
+          id: existingUser._id,
+          name: existingUser.name,
+          email: existingUser.email,
+          role: existingUser.role,
+        },
       });
     }
 
     // Create new user
-    const result = await pool.query(
-      "INSERT INTO users (name, email, role) VALUES ($1, $2, $3) RETURNING *",
-      [name, email, role]
-    );
+    const user = new User({ name, email, role });
+    await user.save();
 
     res.status(201).json({
       message: "User created successfully",
-      user: result.rows[0],
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+      },
     });
   } catch (error) {
-    console.error("Error creating user:", error);
-    res.status(500).json({ error: "Internal server error" });
+    res.status(500).json({ error: error.message });
   }
 };
 

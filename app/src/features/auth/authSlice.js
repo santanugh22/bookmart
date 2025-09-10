@@ -4,6 +4,8 @@ const initialState = {
   user: null,
   isAuthenticated: false,
   userType: null, // 'buyer' or 'seller'
+  userId: null,
+  userEmail: null,
 };
 
 const authSlice = createSlice({
@@ -11,14 +13,19 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     setUser: (state, action) => {
-      state.user = action.payload;
+      const user = action.payload;
+      state.user = user;
       state.isAuthenticated = true;
-      state.userType = action.payload.role;
+      state.userType = user.role;
+      state.userId = user.id;
+      state.userEmail = user.email;
     },
     logout: (state) => {
       state.user = null;
       state.isAuthenticated = false;
       state.userType = null;
+      state.userId = null;
+      state.userEmail = null;
     },
     updateUser: (state, action) => {
       if (state.user) {

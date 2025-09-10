@@ -22,8 +22,8 @@ import theme from "../utils/theme";
 import typography from "../utils/typography";
 
 const CartScreen = ({ navigation }) => {
-  const { user } = useSelector((state) => state.auth);
-  const { data: cartData, isLoading, refetch } = useGetCartQuery(user?.id);
+  const { userId } = useSelector((state) => state.auth);
+  const { data: cartData, isLoading, refetch } = useGetCartQuery(userId);
   const [updateCartItem] = useUpdateCartItemMutation();
   const [removeFromCart] = useRemoveFromCartMutation();
   const [placeOrder, { isLoading: isPlacingOrder }] = usePlaceOrderMutation();
@@ -32,7 +32,7 @@ const CartScreen = ({ navigation }) => {
     try {
       await updateCartItem({
         id: cartItemId,
-        buyer_id: user.id,
+        buyer_id: userId,
         quantity: newQuantity,
       }).unwrap();
     } catch (error) {
@@ -53,7 +53,7 @@ const CartScreen = ({ navigation }) => {
             try {
               await removeFromCart({
                 id: cartItemId,
-                buyer_id: user.id,
+                buyer_id: userId,
               }).unwrap();
             } catch (error) {
               Alert.alert("Error", "Failed to remove item");
@@ -76,7 +76,7 @@ const CartScreen = ({ navigation }) => {
         text: "Place Order",
         onPress: async () => {
           try {
-            await placeOrder({ buyer_id: user.id }).unwrap();
+            await placeOrder({ buyer_id: userId }).unwrap();
             Alert.alert("Success", "Order placed successfully!", [
               { text: "OK", onPress: () => navigation.navigate("Orders") },
             ]);

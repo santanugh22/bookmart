@@ -151,42 +151,46 @@ export const addToCart = async (req, res) => {
 // Get cart items for buyer
 export const getCart = async (req, res) => {
   try {
-    const { buyer_id } = req.params;
+    const buyerId = req.params.buyerId;
+    
+    if (!buyerId) {
+      return res.status(400).json({ error: "Buyer ID is required" });
+    }
 
-    const result = await pool.query(
-      `
-            SELECT 
-                c.*,
-                b.title,
-                b.description,
-                b.price,
-                b.image_url,
-                b.stock,
-                u.name as seller_name,
-                (c.quantity * b.price) as item_total
-            FROM cart c
-            JOIN books b ON c.book_id = b.id
-            JOIN users u ON b.seller_id = u.id
-            WHERE c.buyer_id = $1
-            ORDER BY c.created_at DESC
-        `,
-      [buyer_id]
-    );
+    const cartItems = await Cart.find({ buyer_id: buyerId })
+      .populate({
+        path: "book_id",
+        populate: {
+          path: "seller_id",
+          select: "name email",
+        },
+      })
+      .sort({ created_at: -1 });
 
-    // Calculate total price
-    const totalPrice = result.rows.reduce(
-      (sum, item) => sum + parseFloat(item.item_total),
+    const cartWithDetails = cartItems.map((item) => ({
+      id: item._id,
+      title: item.book_id.title,
+      price: item.book_id.price,
+      stock: item.book_id.stock,
+      image_url: item.book_id.image_url,
+      seller_name: item.book_id.seller_id.name,
+      quantity: item.quantity,
+      book_id: item.book_id._id,
+    }));
+
+    // Calculate totals
+    const totalPrice = cartWithDetails.reduce(
+      (sum, item) => sum + item.price * item.quantity,
       0
     );
 
-    res.status(200).json({
-      cart_items: result.rows,
-      total_price: totalPrice.toFixed(2),
-      items_count: result.rows.length,
+    res.json({
+      cart_items: cartWithDetails,
+      items_count: cartWithDetails.length,
+      total_price: totalPrice,
     });
   } catch (error) {
-    console.error("Error fetching cart:", error);
-    res.status(500).json({ error: "Internal server error" });
+    res.status(500).json({ error: error.message });
   }
 };
 

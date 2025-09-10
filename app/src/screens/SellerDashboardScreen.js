@@ -7,6 +7,7 @@ import {
   StyleSheet,
   SafeAreaView,
   ActivityIndicator,
+  Alert,
 } from "react-native";
 import { useSelector } from "react-redux";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,8 +16,8 @@ import theme from "../utils/theme";
 import typography from "../utils/typography";
 
 const SellerDashboardScreen = ({ navigation }) => {
-  const { user } = useSelector((state) => state.auth);
-  const { data: stats, isLoading } = useGetSellerStatsQuery(user?.id);
+  const { user, userId } = useSelector((state) => state.auth);
+  const { data: stats, isLoading } = useGetSellerStatsQuery(userId);
 
   const StatCard = ({ title, value, icon, color = theme.colors.primary }) => (
     <View style={[styles.statCard, { borderLeftColor: color }]}>
@@ -130,21 +131,26 @@ const SellerDashboardScreen = ({ navigation }) => {
               title="My Books"
               subtitle="View and manage your books"
               icon="library"
-              onPress={() => navigation.navigate("SellerBooks")}
+              onPress={() => navigation.navigate("Books")}
               color={theme.colors.primary}
             />
             <ActionButton
               title="Orders"
               subtitle="View and manage orders"
               icon="list"
-              onPress={() => navigation.navigate("SellerOrders")}
+              onPress={() => navigation.navigate("Orders")}
               color={theme.colors.secondary}
             />
             <ActionButton
               title="Analytics"
               subtitle="View detailed analytics"
               icon="analytics"
-              onPress={() => navigation.navigate("Analytics")}
+              onPress={() =>
+                Alert.alert(
+                  "Coming Soon",
+                  "Analytics feature will be available soon!"
+                )
+              }
               color={theme.colors.error}
             />
           </View>

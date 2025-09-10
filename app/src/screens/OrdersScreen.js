@@ -16,12 +16,12 @@ import theme from "../utils/theme";
 import typography from "../utils/typography";
 
 const OrdersScreen = ({ navigation }) => {
-  const { user } = useSelector((state) => state.auth);
+  const { userId } = useSelector((state) => state.auth);
   const {
     data: ordersData,
     isLoading,
     refetch,
-  } = useGetBuyerOrdersQuery(user?.id);
+  } = useGetBuyerOrdersQuery(userId);
 
   const getStatusColor = (status) => {
     switch (status) {

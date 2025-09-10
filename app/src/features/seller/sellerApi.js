@@ -6,15 +6,35 @@ export const sellerApi = createApi({
   reducerPath: "sellerApi",
   baseQuery: fetchBaseQuery({
     baseUrl: BASE_URL,
+    prepareHeaders: (headers, { getState }) => {
+      const userId = getState().auth.userId;
+      if (userId) {
+        headers.set('user-id', userId);
+      }
+      return headers;
+    },
   }),
   tagTypes: ["Book", "Order", "Stats"],
   endpoints: (builder) => ({
     addBook: builder.mutation({
-      query: (bookData) => ({
-        url: "books",
-        method: "POST",
-        body: bookData,
-      }),
+      query: (bookData) => {
+        const formData = new FormData();
+        formData.append("seller_id", bookData.seller_id);
+        formData.append("title", bookData.title);
+        formData.append("description", bookData.description || "");
+        formData.append("price", bookData.price);
+        formData.append("stock", bookData.stock || 0);
+
+        if (bookData.image) {
+          formData.append("image", bookData.image);
+        }
+
+        return {
+          url: "books",
+          method: "POST",
+          body: formData,
+        };
+      },
       invalidatesTags: ["Book", "Stats"],
     }),
     getSellerBooks: builder.query({
@@ -22,11 +42,24 @@ export const sellerApi = createApi({
       providesTags: ["Book"],
     }),
     updateBook: builder.mutation({
-      query: ({ id, ...data }) => ({
-        url: `books/${id}`,
-        method: "PUT",
-        body: data,
-      }),
+      query: ({ id, ...data }) => {
+        const formData = new FormData();
+        formData.append("seller_id", data.seller_id);
+        formData.append("title", data.title);
+        formData.append("description", data.description || "");
+        formData.append("price", data.price);
+        formData.append("stock", data.stock || 0);
+
+        if (data.image) {
+          formData.append("image", data.image);
+        }
+
+        return {
+          url: `books/${id}`,
+          method: "PUT",
+          body: formData,
+        };
+      },
       invalidatesTags: ["Book"],
     }),
     deleteBook: builder.mutation({

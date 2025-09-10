@@ -172,16 +172,15 @@ GET /api/buyer/:buyer_id/orders
 
 ```http
 POST /api/seller/books
-Content-Type: application/json
+Content-Type: multipart/form-data
 
-{
-  "seller_id": 1,
-  "title": "The Great Book",
-  "description": "An amazing book about...",
-  "price": 29.99,
-  "stock": 100,
-  "image_base64": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQ..." // optional
-}
+Form Data:
+- seller_id: 1
+- title: "The Great Book"
+- description: "An amazing book about..."
+- price: 29.99
+- stock: 100
+- image: [file] (optional image file)
 ```
 
 #### Get Seller Books
@@ -194,15 +193,15 @@ GET /api/seller/:seller_id/books
 
 ```http
 PUT /api/seller/books/:book_id
-Content-Type: application/json
+Content-Type: multipart/form-data
 
-{
-  "seller_id": 1,
-  "title": "Updated Title",
-  "description": "Updated description",
-  "price": 34.99,
-  "stock": 150
-}
+Form Data:
+- seller_id: 1
+- title: "Updated Title"
+- description: "Updated description"
+- price: 34.99
+- stock: 150
+- image: [file] (optional new image file - replaces existing)
 ```
 
 #### Delete Book
@@ -240,200 +239,23 @@ Content-Type: application/json
 GET /api/seller/:seller_id/stats
 ```
 
-## RTK Query Integration
-
-For React Native frontend using RTK Query, here are the service definitions:
-
-```javascript
-// api/authApi.js
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-
-export const authApi = createApi({
-  reducerPath: "authApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: "http://localhost:3000/api/",
-  }),
-  tagTypes: ["User"],
-  endpoints: (builder) => ({
-    createUser: builder.mutation({
-      query: (userData) => ({
-        url: "users",
-        method: "POST",
-        body: userData,
-      }),
-      invalidatesTags: ["User"],
-    }),
-    getUserById: builder.query({
-      query: (id) => `users/${id}`,
-      providesTags: ["User"],
-    }),
-  }),
-});
-
-export const { useCreateUserMutation, useGetUserByIdQuery } = authApi;
-```
-
-```javascript
-// api/buyerApi.js
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-
-export const buyerApi = createApi({
-  reducerPath: "buyerApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: "http://localhost:3000/api/buyer/",
-  }),
-  tagTypes: ["Book", "Cart", "Order"],
-  endpoints: (builder) => ({
-    getAllBooks: builder.query({
-      query: ({ page = 1, limit = 10 } = {}) =>
-        `books?page=${page}&limit=${limit}`,
-      providesTags: ["Book"],
-    }),
-    getBookById: builder.query({
-      query: (id) => `books/${id}`,
-      providesTags: ["Book"],
-    }),
-    addToCart: builder.mutation({
-      query: (cartData) => ({
-        url: "cart",
-        method: "POST",
-        body: cartData,
-      }),
-      invalidatesTags: ["Cart"],
-    }),
-    getCart: builder.query({
-      query: (buyerId) => `${buyerId}/cart`,
-      providesTags: ["Cart"],
-    }),
-    updateCartItem: builder.mutation({
-      query: ({ id, ...data }) => ({
-        url: `cart/${id}`,
-        method: "PUT",
-        body: data,
-      }),
-      invalidatesTags: ["Cart"],
-    }),
-    removeFromCart: builder.mutation({
-      query: ({ id, buyer_id }) => ({
-        url: `cart/${id}`,
-        method: "DELETE",
-        body: { buyer_id },
-      }),
-      invalidatesTags: ["Cart"],
-    }),
-    placeOrder: builder.mutation({
-      query: (orderData) => ({
-        url: "orders",
-        method: "POST",
-        body: orderData,
-      }),
-      invalidatesTags: ["Cart", "Order"],
-    }),
-    getBuyerOrders: builder.query({
-      query: (buyerId) => `${buyerId}/orders`,
-      providesTags: ["Order"],
-    }),
-  }),
-});
-
-export const {
-  useGetAllBooksQuery,
-  useGetBookByIdQuery,
-  useAddToCartMutation,
-  useGetCartQuery,
-  useUpdateCartItemMutation,
-  useRemoveFromCartMutation,
-  usePlaceOrderMutation,
-  useGetBuyerOrdersQuery,
-} = buyerApi;
-```
-
-```javascript
-// api/sellerApi.js
-import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-
-export const sellerApi = createApi({
-  reducerPath: "sellerApi",
-  baseQuery: fetchBaseQuery({
-    baseUrl: "http://localhost:3000/api/seller/",
-  }),
-  tagTypes: ["Book", "Order", "Stats"],
-  endpoints: (builder) => ({
-    addBook: builder.mutation({
-      query: (bookData) => ({
-        url: "books",
-        method: "POST",
-        body: bookData,
-      }),
-      invalidatesTags: ["Book", "Stats"],
-    }),
-    getSellerBooks: builder.query({
-      query: (sellerId) => `${sellerId}/books`,
-      providesTags: ["Book"],
-    }),
-    updateBook: builder.mutation({
-      query: ({ id, ...data }) => ({
-        url: `books/${id}`,
-        method: "PUT",
-        body: data,
-      }),
-      invalidatesTags: ["Book"],
-    }),
-    deleteBook: builder.mutation({
-      query: ({ id, seller_id }) => ({
-        url: `books/${id}`,
-        method: "DELETE",
-        body: { seller_id },
-      }),
-      invalidatesTags: ["Book", "Stats"],
-    }),
-    getSellerOrders: builder.query({
-      query: (sellerId) => `${sellerId}/orders`,
-      providesTags: ["Order"],
-    }),
-    updateOrderStatus: builder.mutation({
-      query: ({ order_id, ...data }) => ({
-        url: `orders/${order_id}/status`,
-        method: "PUT",
-        body: data,
-      }),
-      invalidatesTags: ["Order"],
-    }),
-    getSellerStats: builder.query({
-      query: (sellerId) => `${sellerId}/stats`,
-      providesTags: ["Stats"],
-    }),
-  }),
-});
-
-export const {
-  useAddBookMutation,
-  useGetSellerBooksQuery,
-  useUpdateBookMutation,
-  useDeleteBookMutation,
-  useGetSellerOrdersQuery,
-  useUpdateOrderStatusMutation,
-  useGetSellerStatsQuery,
-} = sellerApi;
-```
-
 ## Image Upload
 
-The API accepts images as base64 strings in the `image_base64` field. Images are stored in the `uploads` folder and served as static files.
+The API now uses **Multer** for efficient file uploads instead of base64 strings. Images are stored in the `uploads` folder and served as static files.
 
-```javascript
-// Example: Convert image to base64 in React Native
-const convertImageToBase64 = async (imageUri) => {
-  const response = await fetch(imageUri);
-  const blob = await response.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-};
-```
+### Backend - Multer Configuration
+
+- File size limit: 5MB
+- Allowed formats: Images only (JPEG, PNG, GIF, etc.)
+- Storage: Local filesystem in `uploads/` directory
+- Unique filenames with timestamp and random suffix
+
+### Frontend - Expo Image Picker
+
+- Camera capture support
+- Gallery image selection
+- Image editing with aspect ratio (3:4 for book covers)
+- Automatic file type detection
 
 ## Database Schema
 
@@ -465,23 +287,88 @@ Common HTTP status codes:
 - `404`: Not Found
 - `500`: Internal Server Error
 
-## Development
+## Updated Seller APIs with File Upload
 
-To run the server in development mode with auto-restart:
+#### Add Book (with Image Upload)
+
+```http
+POST /api/seller/books
+Content-Type: multipart/form-data
+
+Form Data:
+- seller_id: 1
+- title: "The Great Book"
+- description: "An amazing book about..."
+- price: 29.99
+- stock: 100
+- image: [file] (optional image file)
+```
+
+#### Update Book (with Image Upload)
+
+```http
+PUT /api/seller/books/:book_id
+Content-Type: multipart/form-data
+
+Form Data:
+- seller_id: 1
+- title: "Updated Title"
+- description: "Updated description"
+- price: 34.99
+- stock: 150
+- image: [file] (optional new image file - replaces existing)
+```
+
+### Frontend Integration
+
+The React Native app now includes:
+
+- **Image Picker**: Camera and gallery selection
+- **Add Book Screen**: Complete form with image upload
+- **Form Data**: Proper multipart/form-data handling
+- **File Upload**: Real file objects instead of base64
+
+### Setup Instructions
+
+#### Backend Setup
+
+1. Install dependencies including Multer:
+
+```bash
+cd backend
+npm install
+```
+
+2. The `uploads` directory will be created automatically
+
+3. Start the server:
 
 ```bash
 npm run dev
 ```
 
-## Production
+#### Frontend Setup
 
-For production deployment:
+1. Install dependencies including Expo Image Picker:
 
-1. Set up a PostgreSQL database
-2. Configure environment variables
-3. Install dependencies: `npm install`
-4. Start the server: `npm start`
+```bash
+cd app
+npm install
+```
 
-## License
+2. Start the development server:
 
-This project is licensed under the ISC License.
+```bash
+npm start
+```
+
+3. The app will request camera and photo permissions when needed.
+
+### Key Improvements
+
+✅ **Efficient File Handling**: Multer handles file uploads much more efficiently than base64
+✅ **Smaller API Payloads**: Files are streamed instead of encoded as strings
+✅ **Better Performance**: Reduced memory usage and faster uploads
+✅ **File Validation**: Built-in file type and size validation
+✅ **Image Editing**: Built-in cropping and aspect ratio controls
+✅ **Error Handling**: Comprehensive error handling for file operations

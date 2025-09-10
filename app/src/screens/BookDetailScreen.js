@@ -18,16 +18,16 @@ import typography from "../utils/typography";
 
 const BookDetailScreen = ({ navigation, route }) => {
   const { book } = route.params;
-  const { user } = useSelector((state) => state.auth);
+  const { userId } = useSelector((state) => state.auth);
   const [quantity, setQuantity] = useState(1);
   const [addToCart, { isLoading }] = useAddToCartMutation();
 
   const handleAddToCart = async () => {
-    if (!user) return;
+    if (!userId) return;
 
     try {
       await addToCart({
-        buyer_id: user.id,
+        buyer_id: userId,
         book_id: book.id,
         quantity,
       }).unwrap();
