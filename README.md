@@ -31,7 +31,7 @@ A comprehensive book marketplace application built with React Native Expo and No
 ### Seller Dashboard
 
 <div align="center">
-  <img src="screenshots/SellerDashboard.png" width="300" alt="Dashboard">
+  <img src="screenshots/SellerDashBoard.png" width="300" alt="Dashboard">
   <img src="screenshots/SellerBooks.png" width="300" alt="My Books">
   <img src="screenshots/AddNewBook.png" width="300" alt="Add Book">
 </div>
@@ -50,9 +50,11 @@ _Order tracking system and seller profile management_
 ### Buyer Experience
 
 <div align="center">
+  <img src="screenshots/StoreFront.png" width="300" alt="Storefront">
+    <img src="screenshots/bookDetails.png" width="300" alt="Book Details">
     <img src="screenshots/Cart.png" width="300" alt="Shopping Cart">
       <img src="screenshots/MyOrders.png" width="300" alt="My Orders">
-        <img src="screenshots/bookDetails.png" width="300" alt="Book Details">
+      
 </div>
 
 _Book browsing, shopping cart, and order history for buyers_
@@ -61,11 +63,9 @@ _Book browsing, shopping cart, and order history for buyers_
 
 <div align="center">
   <img src="screenshots/Profile.png" width="300" alt="Buyer Profile">
-  <img src="screenshots/StoreFront.png" width="300" alt="Storefront">
 
 </div>
 
-_User profiles and main storefront interface_
 
 ## 🚀 Getting Started
 
@@ -127,5 +127,5 @@ _User profiles and main storefront interface_
    ```bash
    npx expo run:android # For Android
     npx expo run:ios     # For iOS
+    # NOTE THAT YOU NEED A MAC TO RUN IOS APPS AND IN ANDROID SIMULATOR LOCALHOST:3000 DOESNT WORK.
    ```
-
