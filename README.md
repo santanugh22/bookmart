@@ -1,374 +1,131 @@
-# Delhi Book Store - Backend API
+# 📚 Delhi Book - Book Marketplace App
 
-A multi-seller bookstore backend built with Node.js, Express.js, and PostgreSQL.
+A comprehensive book marketplace application built with React Native Expo and Node.js, featuring both seller dashboard and buyer interface for seamless book trading experience.
 
-## Features
+## 🚀 Features
 
-- **User Management**: Buyer and Seller authentication
-- **Book Management**: CRUD operations for books with image upload
-- **Cart System**: Add, update, remove items from cart
-- **Order Management**: Place orders and track order status
-- **Seller Dashboard**: Sales analytics and order management
+### 🛒 Buyer Features
 
-## Tech Stack
+- Browse and search books
+- Add books to cart
+- Place orders and track status
+- User profile management
+- Order history
 
-- **Backend**: Node.js, Express.js
+### 📊 Seller Features
+
+- Seller dashboard with analytics
+- Add and manage books
+- Order management system
+- Revenue tracking
+- Inventory management
+
+## 🛠️ Tech Stack
+
+- **Frontend**: React Native with Expo
+- **Backend**: Node.js with Express
 - **Database**: PostgreSQL
-- **File Storage**: Local filesystem (uploads folder)
-- **Image Handling**: Base64 encoding/decoding
 
-## Setup Instructions
+## 📱 Screenshots
+
+### Seller Dashboard
+
+<div align="center">
+  <img src="screenshots/sellerdashboard.png" width="300" alt="Dashboard">
+  <img src="screenshots/sellerbooks.png" width="300" alt="My Books">
+  <img src="screenshots/addnewbook.png" width="300" alt="Add Book">
+</div>
+
+_Dashboard overview with analytics, book management, and add new book interface_
+
+### Order Management
+
+<div align="center">
+  <img src="screenshots/orders.png" width="300" alt="Order Management">
+  <img src="screenshots/sellerprofile.png" width="300" alt="Seller Profile">
+</div>
+
+_Order tracking system and seller profile management_
+
+### Buyer Experience
+
+<div align="center">
+    <img src="screenshots/cart.png" width="300" alt="Shopping Cart">
+      <img src="screenshots/myorders.png" width="300" alt="My Orders">
+        <img src="screenshots/bookdetails.png" width="300" alt="Book Details">
+</div>
+
+_Book browsing, shopping cart, and order history for buyers_
+
+### User Interface
+
+<div align="center">
+  <img src="screenshots/profile.png" width="300" alt="Buyer Profile">
+  <img src="screenshots/storefront.png" width="300" alt="Storefront">
+
+</div>
+
+_User profiles and main storefront interface_
+
+## 🚀 Getting Started
 
 ### Prerequisites
 
-- Node.js (v14 or higher)
-- PostgreSQL database
-- npm or yarn
+- Node.js (v20 or higher)
+- PostgreSQL
+- Expo CLI
+- React Native development environment
 
-### Installation
+### Backend Setup
 
-1. Clone the repository and navigate to the backend folder:
+1. **Clone the repository**
 
-```bash
-cd delhibook/backend
-```
+   ```bash
+   git clone https://github.com/santanugh22/bookmart.git
+   cd bookmart
+   ```
 
-2. Install dependencies:
+2. **Install backend dependencies**
 
-```bash
-npm install
-```
+   ```bash
+   cd backend
+   npm install
+   ```
 
-3. Setup environment variables:
+3. **Set up PostgreSQL database**
 
-```bash
-cp .env.example .env
-```
+   ```bash
+   # Create a new PostgreSQL database
+   ```
 
-4. Configure your database URL in `.env`:
+4. **Configure environment variables**
 
-```
-DATABASE_URL=postgresql://username:password@localhost:5432/delhibook
-PORT=3000
-```
+   ```bash
+   # Create .env file in backend directory
 
-5. Start the server:
+   # Add your connection URL
+    DATABASE_URL=postgresql://your_username:your_password@localhost:5432/your_database
+   ```
 
-```bash
-# Development mode
-npm run dev
+5. **Start the backend server**
+   ```bash
+   npm start
+   # Server will run on http://localhost:3000
+   ```
 
-# Production mode
-npm start
-```
+### Frontend Setup
 
-The server will run on `http://localhost:3000`
+1. **Install frontend dependencies**
 
-## API Endpoints
+   ```bash
+   cd ../app
+   npm install
+   ```
 
-### User Management
+2. **Start the Expo development server**
 
-#### Create/Login User
+   ```bash
+   npx expo run:android # For Android
+    npx expo run:ios     # For iOS
+   ```
 
-```http
-POST /api/users
-Content-Type: application/json
-
-{
-  "name": "John Doe",
-  "email": "john@example.com",
-  "role": "buyer" // or "seller"
-}
-```
-
-#### Get User by ID
-
-```http
-GET /api/users/:id
-```
-
-#### Get All Users
-
-```http
-GET /api/users
-```
-
-### Buyer APIs (Storefront)
-
-#### Get All Books (Feed)
-
-```http
-GET /api/buyer/books?page=1&limit=10
-```
-
-#### Get Book by ID
-
-```http
-GET /api/buyer/books/:id
-```
-
-#### Add to Cart
-
-```http
-POST /api/buyer/cart
-Content-Type: application/json
-
-{
-  "buyer_id": 1,
-  "book_id": 1,
-  "quantity": 2
-}
-```
-
-#### Get Cart Items
-
-```http
-GET /api/buyer/:buyer_id/cart
-```
-
-#### Update Cart Item
-
-```http
-PUT /api/buyer/cart/:cart_item_id
-Content-Type: application/json
-
-{
-  "buyer_id": 1,
-  "quantity": 3
-}
-```
-
-#### Remove from Cart
-
-```http
-DELETE /api/buyer/cart/:cart_item_id
-Content-Type: application/json
-
-{
-  "buyer_id": 1
-}
-```
-
-#### Place Order (Checkout)
-
-```http
-POST /api/buyer/orders
-Content-Type: application/json
-
-{
-  "buyer_id": 1
-}
-```
-
-#### Get Buyer Orders
-
-```http
-GET /api/buyer/:buyer_id/orders
-```
-
-### Seller APIs
-
-#### Add Book
-
-```http
-POST /api/seller/books
-Content-Type: multipart/form-data
-
-Form Data:
-- seller_id: 1
-- title: "The Great Book"
-- description: "An amazing book about..."
-- price: 29.99
-- stock: 100
-- image: [file] (optional image file)
-```
-
-#### Get Seller Books
-
-```http
-GET /api/seller/:seller_id/books
-```
-
-#### Update Book
-
-```http
-PUT /api/seller/books/:book_id
-Content-Type: multipart/form-data
-
-Form Data:
-- seller_id: 1
-- title: "Updated Title"
-- description: "Updated description"
-- price: 34.99
-- stock: 150
-- image: [file] (optional new image file - replaces existing)
-```
-
-#### Delete Book
-
-```http
-DELETE /api/seller/books/:book_id
-Content-Type: application/json
-
-{
-  "seller_id": 1
-}
-```
-
-#### Get Seller Orders (Sales Dashboard)
-
-```http
-GET /api/seller/:seller_id/orders
-```
-
-#### Update Order Status
-
-```http
-PUT /api/seller/orders/:order_id/status
-Content-Type: application/json
-
-{
-  "seller_id": 1,
-  "status": "Shipped" // "Pending", "Shipped", "Delivered", "Cancelled"
-}
-```
-
-#### Get Seller Stats
-
-```http
-GET /api/seller/:seller_id/stats
-```
-
-## Image Upload
-
-The API now uses **Multer** for efficient file uploads instead of base64 strings. Images are stored in the `uploads` folder and served as static files.
-
-### Backend - Multer Configuration
-
-- File size limit: 5MB
-- Allowed formats: Images only (JPEG, PNG, GIF, etc.)
-- Storage: Local filesystem in `uploads/` directory
-- Unique filenames with timestamp and random suffix
-
-### Frontend - Expo Image Picker
-
-- Camera capture support
-- Gallery image selection
-- Image editing with aspect ratio (3:4 for book covers)
-- Automatic file type detection
-
-## Database Schema
-
-The application uses the following PostgreSQL tables:
-
-- **users**: User authentication and role management
-- **books**: Book catalog with seller information
-- **cart**: Shopping cart items
-- **orders**: Order tracking and management
-
-All tables are automatically created when the server starts.
-
-## Error Handling
-
-The API returns consistent error responses:
-
-```json
-{
-  "error": "Error message description"
-}
-```
-
-Common HTTP status codes:
-
-- `200`: Success
-- `201`: Created
-- `400`: Bad Request
-- `403`: Forbidden
-- `404`: Not Found
-- `500`: Internal Server Error
-
-## Updated Seller APIs with File Upload
-
-#### Add Book (with Image Upload)
-
-```http
-POST /api/seller/books
-Content-Type: multipart/form-data
-
-Form Data:
-- seller_id: 1
-- title: "The Great Book"
-- description: "An amazing book about..."
-- price: 29.99
-- stock: 100
-- image: [file] (optional image file)
-```
-
-#### Update Book (with Image Upload)
-
-```http
-PUT /api/seller/books/:book_id
-Content-Type: multipart/form-data
-
-Form Data:
-- seller_id: 1
-- title: "Updated Title"
-- description: "Updated description"
-- price: 34.99
-- stock: 150
-- image: [file] (optional new image file - replaces existing)
-```
-
-### Frontend Integration
-
-The React Native app now includes:
-
-- **Image Picker**: Camera and gallery selection
-- **Add Book Screen**: Complete form with image upload
-- **Form Data**: Proper multipart/form-data handling
-- **File Upload**: Real file objects instead of base64
-
-### Setup Instructions
-
-#### Backend Setup
-
-1. Install dependencies including Multer:
-
-```bash
-cd backend
-npm install
-```
-
-2. The `uploads` directory will be created automatically
-
-3. Start the server:
-
-```bash
-npm run dev
-```
-
-#### Frontend Setup
-
-1. Install dependencies including Expo Image Picker:
-
-```bash
-cd app
-npm install
-```
-
-2. Start the development server:
-
-```bash
-npm start
-```
-
-3. The app will request camera and photo permissions when needed.
-
-### Key Improvements
-
-✅ **Efficient File Handling**: Multer handles file uploads much more efficiently than base64
-✅ **Smaller API Payloads**: Files are streamed instead of encoded as strings
-✅ **Better Performance**: Reduced memory usage and faster uploads
-✅ **File Validation**: Built-in file type and size validation
-✅ **Image Editing**: Built-in cropping and aspect ratio controls
-✅ **Error Handling**: Comprehensive error handling for file operations
